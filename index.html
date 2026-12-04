@@ -1,313 +1,262 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pillsense Cup Dashboard</title>
-    <meta name="theme-color" content="#0f172a">
-
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Prompt', sans-serif; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pillsense Cup — BLE Control</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #0284c7;
+    --primary-dark: #0369a1;
+    --border: #e2e8f0;
+    --ok-bg: #dcfce7;
+    --ok-fg: #166534;
+    --err-bg: #fee2e2;
+    --err-fg: #991b1b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 16px;
+  }
+  .wrap {
+    max-width: 540px;
+    margin: 0 auto;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 21px;
+    color: var(--primary-dark);
+  }
+  .sub {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .conn-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--err-bg);
+    color: var(--err-fg);
+    margin-bottom: 10px;
+  }
+  .conn-badge.connected {
+    background: var(--ok-bg);
+    color: var(--ok-fg);
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 10px;
+    margin-bottom: 4px;
+  }
+  select, input, button {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 14px;
+  }
+  button {
+    border: none;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    margin-top: 10px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--primary-dark); }
+  button.sec {
+    background: #e2e8f0;
+    color: #1e293b;
+  }
+  button.sec:hover { background: #cbd5e1; }
+  .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .log-box {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 12px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    min-height: 90px;
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+</style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col items-center p-4">
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Pillsense Cup</h1>
+    <p class="sub">ซิงค์เวลาและตั้งเวลามื้อยาผ่าน BLE (ไม่ต้องใช้ Wi-Fi)</p>
+    <div id="connBadge" class="conn-badge">BLE: ยังไม่เชื่อมต่อ</div>
 
-    <div class="w-full max-w-md bg-slate-800 rounded-2xl shadow-xl p-6 border border-slate-700">
-        <!-- Header -->
-        <div class="flex justify-between items-center mb-6">
-            <h1 class="text-xl font-bold text-cyan-400">Pillsense Cup</h1>
-            <button id="connectBtn" onclick="toggleBLEConnection()" class="bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition shadow-lg shadow-cyan-900/50">
-                Connect BLE
-            </button>
-        </div>
+    <button id="btnConnect" onclick="connectBLE()">เชื่อมต่อบลูทูธ (Pillsense-Cup-BLE)</button>
+    <div class="btn-row">
+      <button class="sec" onclick="syncTimeNow()">ซิงค์เวลาจากมือถือ</button>
+      <button class="sec" onclick="requestStatus()">ดึงสถานะล่าสุด</button>
+    </div>
+  </div>
 
-        <!-- Connection Status -->
-        <div id="statusBadge" class="mb-6 p-3 bg-slate-900/60 rounded-xl border border-slate-700 flex items-center justify-between">
-            <span class="text-sm text-slate-400">สถานะการเชื่อมต่อ:</span>
-            <span id="connectionText" class="text-sm font-semibold text-rose-400">ยังไม่ได้เชื่อมต่อ</span>
-        </div>
+  <div class="card">
+    <label for="slotSelect">รอบการกินยาถัดไป</label>
+    <select id="slotSelect">
+      <option value="1">1 — มื้อเช้า (Morning)</option>
+      <option value="2">2 — มื้อกลางวัน (Noon)</option>
+      <option value="3">3 — มื้อเย็น (Evening)</option>
+      <option value="0">0 — ปิดรอบชั่วคราว</option>
+    </select>
 
-        <!-- Water Level Card -->
-        <div class="bg-slate-900/80 rounded-xl p-4 mb-6 border border-slate-700">
-            <div class="flex justify-between items-center mb-2">
-                <span class="text-sm text-slate-300">ระดับน้ำในแก้ว</span>
-                <span id="waterText" class="text-lg font-bold text-cyan-400">--%</span>
-            </div>
-            <div class="w-full bg-slate-700 h-3 rounded-full overflow-hidden">
-                <div id="waterBar" class="bg-cyan-500 h-full transition-all duration-500" style="width: 0%"></div>
-            </div>
-        </div>
-
-        <!-- Pill Slots Status -->
-        <h2 class="text-sm font-semibold text-slate-400 mb-3">สถานะตลับยามื้อวันนี้</h2>
-        <div class="grid grid-cols-3 gap-3 mb-6">
-            <div id="slotMorning" class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 text-center">
-                <div class="text-xs text-slate-400 mb-1">มื้อเช้า</div>
-                <div id="statusMorningText" class="text-sm font-bold text-amber-400">รอทาน</div>
-            </div>
-            <div id="slotNoon" class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 text-center">
-                <div class="text-xs text-slate-400 mb-1">กลางวัน</div>
-                <div id="statusNoonText" class="text-sm font-bold text-amber-400">รอทาน</div>
-            </div>
-            <div id="slotEvening" class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 text-center">
-                <div class="text-xs text-slate-400 mb-1">มื้อเย็น</div>
-                <div id="statusEveningText" class="text-sm font-bold text-amber-400">รอทาน</div>
-            </div>
-        </div>
-
-        <!-- Next Alarm Info -->
-        <div class="bg-slate-900/80 rounded-xl p-4 mb-6 border border-slate-700 flex justify-between items-center">
-            <span class="text-sm text-slate-300">แจ้งเตือนมื้อถัดไป:</span>
-            <span id="nextAlarmText" class="text-base font-bold text-emerald-400">--:--</span>
-        </div>
-
-        <!-- Actions -->
-        <div class="space-y-3">
-            <button onclick="syncTime()" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 py-2.5 rounded-xl text-sm font-medium transition">
-                ซิงค์เวลาปัจจุบัน (Time Sync)
-            </button>
-            
-            <div class="pt-2 border-t border-slate-700">
-                <h2 class="text-xs font-semibold text-slate-400 mb-2">ตั้งเวลาแจ้งเตือนใหม่</h2>
-                <div class="grid grid-cols-3 gap-2 mb-2">
-                    <input type="time" id="timeMorning" value="08:00" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-center text-white">
-                    <input type="time" id="timeNoon" value="12:30" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-center text-white">
-                    <input type="time" id="timeEvening" value="19:00" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-center text-white">
-                </div>
-                <button onclick="updateSchedule()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-sm font-medium transition shadow-lg shadow-emerald-900/50">
-                    บันทึกตารางเวลา (Save Schedule)
-                </button>
-            </div>
-        </div>
+    <div class="grid3">
+      <div>
+        <label for="mTime">เช้า</label>
+        <input id="mTime" type="time" value="08:00">
+      </div>
+      <div>
+        <label for="nTime">กลางวัน</label>
+        <input id="nTime" type="time" value="12:00">
+      </div>
+      <div>
+        <label for="eTime">เย็น</label>
+        <input id="eTime" type="time" value="18:00">
+      </div>
     </div>
 
-    <!-- Alert Modal -->
-    <div id="alertModal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 hidden z-50">
-        <div class="bg-slate-800 border border-rose-500/50 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
-            <div id="alertIcon" class="text-4xl mb-3 animate-bounce">🚨</div>
-            <h3 id="alertTitle" class="text-lg font-bold text-rose-400 mb-2">ถึงเวลาทานยาแล้ว!</h3>
-            <p id="alertDesc" class="text-sm text-slate-300 mb-6">กรุณาหยิบยาตามช่องที่กำหนดและดื่มน้ำตาม</p>
-            <button onclick="closeAppAlert()" class="w-full bg-rose-600 hover:bg-rose-500 text-white py-2.5 rounded-xl font-medium transition">
-                รับทราบ / ปิดเสียง
-            </button>
-        </div>
-    </div>
+    <button onclick="sendSchedule()">บันทึกตารางเวลาลงบอร์ด</button>
+  </div>
 
-    <script>
-        const SERVICE_UUID          = "42a70001-e29f-412f-a2e6-7b5c87c0e001";
-        const TIME_SYNC_CHAR_UUID   = "42a70002-e29f-412f-a2e6-7b5c87c0e001";
-        const TELEMETRY_CHAR_UUID   = "42a70003-e29f-412f-a2e6-7b5c87c0e001";
-        const SCHEDULE_CHAR_UUID    = "42a70004-e29f-412f-a2e6-7b5c87c0e001";
+  <div class="card">
+    <label style="margin-top:0;">บันทึกการสื่อสาร BLE</label>
+    <div id="logBox" class="log-box">พร้อมใช้งาน — เปิดผ่าน HTTPS บน Chrome (Android/PC)</div>
+  </div>
+</div>
 
-        let bleDevice = null;
-        let telemetryCharacteristic = null;
-        let timeCharacteristic = null;
-        let scheduleCharacteristic = null;
-        let audioCtx = null;
-        let alarmInterval = null;
-        let latestNextAlarm = null;
-        let prevTakenCount = 0;
+<script>
+const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+const CHAR_UUID    = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 
-        function unlockAudioContext() {
-            if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
-        }
+let bleDevice = null;
+let bleChar = null;
 
-        function playWebAlertSound() {
-            unlockAudioContext();
-            if (alarmInterval) return;
+function appendLog(msg) {
+  const box = document.getElementById("logBox");
+  const now = new Date().toTimeString().slice(0, 8);
+  box.textContent += `\n[${now}] ${msg}`;
+  box.scrollTop = box.scrollHeight;
+}
 
-            const beepOnce = () => {
-                if (!audioCtx) return;
-                if (audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
-                let osc = audioCtx.createOscillator();
-                let gain = audioCtx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.35);
-            };
+function setConnectedUI(isConn, nameText = "") {
+  const badge = document.getElementById("connBadge");
+  if (isConn) {
+    badge.textContent = "BLE: เชื่อมต่อแล้ว" + (nameText ? ` (${nameText})` : "");
+    badge.classList.add("connected");
+  } else {
+    badge.textContent = "BLE: ยังไม่เชื่อมต่อ";
+    badge.classList.remove("connected");
+  }
+}
 
-            beepOnce();
-            alarmInterval = setInterval(beepOnce, 900);
-        }
+function getPhoneDateTimeString() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
 
-        function stopWebAlertSound() {
-            if (alarmInterval) {
-                clearInterval(alarmInterval);
-                alarmInterval = null;
-            }
-        }
+async function connectBLE() {
+  try {
+    if (!navigator.bluetooth) {
+      appendLog("เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth");
+      return;
+    }
+    appendLog("กำลังค้นหา Pillsense-Cup-BLE...");
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters: [{ name: "Pillsense-Cup-BLE" }],
+      optionalServices: [SERVICE_UUID]
+    });
 
-        function showAppAlert(title, desc, isWrong = false) {
-            document.getElementById('alertTitle').innerText = title;
-            document.getElementById('alertDesc').innerText = desc;
-            document.getElementById('alertIcon').innerText = isWrong ? '⚠️' : '🚨';
-            document.getElementById('alertModal').classList.remove('hidden');
-            playWebAlertSound();
-        }
+    bleDevice.addEventListener("gattserverdisconnected", () => {
+      bleChar = null;
+      setConnectedUI(false);
+      appendLog("การเชื่อมต่อ BLE หลุด");
+    });
 
-        function closeAppAlert() {
-            document.getElementById('alertModal').classList.add('hidden');
-            stopWebAlertSound();
-        }
+    const server = await bleDevice.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    bleChar = await service.getCharacteristic(CHAR_UUID);
 
-        async function toggleBLEConnection() {
-            unlockAudioContext();
-            if (!bleDevice || !bleDevice.gatt.connected) {
-                try {
-                    bleDevice = await navigator.bluetooth.requestDevice({
-                        filters: [{ name: 'Pillsense-Cup' }],
-                        optionalServices: [SERVICE_UUID]
-                    });
+    await bleChar.startNotifications();
+    bleChar.addEventListener("characteristicvaluechanged", event => {
+      const incoming = new TextDecoder().decode(event.target.value);
+      appendLog("บอร์ดตอบกลับ: " + incoming);
+    });
 
-                    bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
-                    const server = await bleDevice.gatt.connect();
-                    const service = await server.getPrimaryService(SERVICE_UUID);
+    setConnectedUI(true, bleDevice.name || "ESP32-C3");
+    appendLog("เชื่อมต่อสำเร็จ");
 
-                    telemetryCharacteristic = await service.getCharacteristic(TELEMETRY_CHAR_UUID);
-                    timeCharacteristic = await service.getCharacteristic(TIME_SYNC_CHAR_UUID);
-                    scheduleCharacteristic = await service.getCharacteristic(SCHEDULE_CHAR_UUID);
+    // ซิงค์เวลาปัจจุบันให้บอร์ดทันทีหลังเชื่อมต่อสำเร็จ
+    await sendRawCommand("TIME|" + getPhoneDateTimeString());
+  } catch (err) {
+    setConnectedUI(false);
+    appendLog("เชื่อมต่อไม่สำเร็จ: " + err.message);
+  }
+}
 
-                    await telemetryCharacteristic.startNotifications();
-                    telemetryCharacteristic.addEventListener('characteristicvaluechanged', handleTelemetryNotification);
+async function sendRawCommand(cmd) {
+  if (!bleChar) {
+    appendLog("กรุณากดเชื่อมต่อบลูทูธก่อน");
+    return false;
+  }
+  const encoded = new TextEncoder().encode(cmd);
+  await bleChar.writeValue(encoded);
+  appendLog("ส่งคำสั่ง: " + cmd);
+  return true;
+}
 
-                    document.getElementById('connectionText').innerText = 'เชื่อมต่อแล้ว (Connected)';
-                    document.getElementById('connectionText').className = 'text-sm font-semibold text-emerald-400';
-                    document.getElementById('connectBtn').innerText = 'Disconnect';
-                    document.getElementById('connectBtn').className = 'bg-rose-600 hover:bg-rose-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition shadow-lg shadow-rose-900/50';
+async function syncTimeNow() {
+  await sendRawCommand("TIME|" + getPhoneDateTimeString());
+}
 
-                    syncTime();
-                } catch (error) {
-                    console.error('BLE Connection failed: ', error);
-                    alert('เชื่อมต่อบลูทูธไม่สำเร็จ: ' + error);
-                }
-            } else {
-                if (bleDevice.gatt.connected) {
-                    bleDevice.gatt.disconnect();
-                }
-            }
-        }
+async function requestStatus() {
+  await sendRawCommand("GET_STATUS");
+}
 
-        function onDisconnected() {
-            document.getElementById('connectionText').innerText = 'ยังไม่ได้เชื่อมต่อ';
-            document.getElementById('connectionText').className = 'text-sm font-semibold text-rose-400';
-            document.getElementById('connectBtn').innerText = 'Connect BLE';
-            document.getElementById('connectBtn').className = 'bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition shadow-lg shadow-cyan-900/50';
-        }
-
-        function checkAlarmTimeTrigger() {
-            if (!latestNextAlarm) return;
-            let now = new Date();
-            let curTimeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-
-            if (curTimeStr === latestNextAlarm && !window.alertTriggeredMin) {
-                showAppAlert("ถึงเวลาทานยาแล้ว!", "กรุณาหยิบยาตามช่องที่กำหนดและดื่มน้ำตาม");
-                window.alertTriggeredMin = curTimeStr;
-            } else if (curTimeStr !== latestNextAlarm) {
-                window.alertTriggeredMin = null;
-            }
-        }
-
-        function handleTelemetryNotification(event) {
-            const value = new TextDecoder().decode(event.target.value);
-            let data = {};
-            value.split('|').forEach(p => {
-                let kv = p.split(':');
-                data[kv[0]] = kv[1];
-            });
-
-            // อัปเดตระดับน้ำในแก้ว
-            let h2o = data['H2O'] || 0;
-            document.getElementById('waterText').innerText = h2o + '%';
-            document.getElementById('waterBar').style.width = h2o + '%';
-
-            // จับคู่สถานะให้ตรงกับ ESP32: M = มื้อเช้า, N = กลางวัน, E = มื้อเย็น
-            updateSlotUI('slotMorning', 'statusMorningText', data['M']);
-            updateSlotUI('slotNoon', 'statusNoonText', data['N']);
-            updateSlotUI('slotEvening', 'statusEveningText', data['E']);
-
-            // ปิดหน้าต่างแจ้งเตือนอัตโนมัติเมื่อมียอดมื้อที่ทานแล้วเพิ่มขึ้น
-            let takenCount = (data['M'] === '1' ? 1 : 0) + (data['N'] === '1' ? 1 : 0) + (data['E'] === '1' ? 1 : 0);
-            if (takenCount > prevTakenCount) {
-                closeAppAlert();
-            }
-            prevTakenCount = takenCount;
-
-            // ดึงค่าเวลาแจ้งเตือนมื้อถัดไปแบบเต็ม HH:MM
-            if (data['Next']) {
-                let rawNext = value.split('Next:')[1] ? value.split('Next:')[1].trim() : data['Next'];
-                latestNextAlarm = rawNext;
-                document.getElementById('nextAlarmText').innerText = rawNext;
-                checkAlarmTimeTrigger();
-            }
-        }
-
-        // ตรวจเช็กเวลาทุก 1 วินาที เพื่อไม่ให้พลาดจังหวะขึ้นนาทีใหม่แม้ BLE ส่งทุก 20 วินาที
-        setInterval(checkAlarmTimeTrigger, 1000);
-
-        function updateSlotUI(cardId, textId, statusVal) {
-            let card = document.getElementById(cardId);
-            let text = document.getElementById(textId);
-            if (statusVal === '1') {
-                card.className = "bg-emerald-950/40 p-3 rounded-xl border border-emerald-600/50 text-center";
-                text.innerText = "ทานแล้ว";
-                text.className = "text-sm font-bold text-emerald-400";
-            } else {
-                card.className = "bg-slate-900/80 p-3 rounded-xl border border-slate-700 text-center";
-                text.innerText = "รอทาน";
-                text.className = "text-sm font-bold text-amber-400";
-            }
-        }
-
-        async function syncTime() {
-            unlockAudioContext();
-            if (!timeCharacteristic) return;
-            try {
-                const timestamp = Math.floor(Date.now() / 1000);
-                const buffer = new ArrayBuffer(4);
-                new DataView(buffer).setUint32(0, timestamp, true);
-                await timeCharacteristic.writeValue(buffer);
-            } catch (error) {
-                console.error('Time sync failed: ', error);
-            }
-        }
-
-        async function updateSchedule() {
-            unlockAudioContext();
-            if (!scheduleCharacteristic) {
-                alert('ยังไม่ได้เชื่อมต่อบลูทูธ');
-                return;
-            }
-            try {
-                let mArr = document.getElementById('timeMorning').value.split(':');
-                let nArr = document.getElementById('timeNoon').value.split(':');
-                let eArr = document.getElementById('timeEvening').value.split(':');
-
-                let buffer = new Uint8Array([
-                    parseInt(mArr[0]), parseInt(mArr[1]),
-                    parseInt(nArr[0]), parseInt(nArr[1]),
-                    parseInt(eArr[0]), parseInt(eArr[1])
-                ]);
-
-                await scheduleCharacteristic.writeValue(buffer);
-                alert('บันทึกตารางเวลาสำเร็จ!');
-            } catch (error) {
-                console.error('Schedule update failed: ', error);
-            }
-        }
-    </script>
+async function sendSchedule() {
+  const slot = document.getElementById("slotSelect").value;
+  const m = document.getElementById("mTime").value || "08:00";
+  const n = document.getElementById("nTime").value || "12:00";
+  const e = document.getElementById("eTime").value || "18:00";
+  await sendRawCommand(`SCHED|${slot}|${m}|${n}|${e}`);
+}
+</script>
 </body>
 </html>
