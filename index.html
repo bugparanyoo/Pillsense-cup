@@ -1,792 +1,565 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pillsense Cup — ติดตามการกินยาและแทรคน้ำรายชั่วโมง</title>
-<style>
-  :root {
-    --bg: #eef4f9;
-    --card: #ffffff;
-    --text: #0f172a;
-    --muted: #64748b;
-    --border: #e2e8f0;
-    --primary: #0284c7;
-    --primary-dark: #0369a1;
-    --primary-soft: #e0f2fe;
-    --ok-bg: #dcfce7;
-    --ok-fg: #15803d;
-    --err-bg: #fee2e2;
-    --err-fg: #b91c1c;
-  }
-  * { box-sizing: border-box; }
-  body {
-    font-family: "Segoe UI", Tahoma, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    margin: 0;
-    padding: 18px 14px 40px;
-  }
-  .container {
-    max-width: 680px;
-    margin: 0 auto;
-  }
-  .topbar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .brand h1 {
-    margin: 0;
-    font-size: 22px;
-    color: var(--primary-dark);
-    letter-spacing: -0.2px;
-  }
-  .brand p {
-    margin: 3px 0 0;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    background: var(--err-bg);
-    color: var(--err-fg);
-  }
-  .badge.connected {
-    background: var(--ok-bg);
-    color: var(--ok-fg);
-  }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 18px;
-    margin-bottom: 14px;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
-  }
-  .card-header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .card-title {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--text);
-  }
-  .sub-tag {
-    font-size: 12px;
-    color: var(--primary-dark);
-    background: var(--primary-soft);
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-weight: 600;
-  }
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-  @media (max-width: 580px) {
-    .stats-grid { grid-template-columns: 1fr; }
-  }
-  .stat-box {
-    background: #f8fafc;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 12px;
-  }
-  .stat-label { font-size: 12px; color: var(--muted); }
-  .stat-val { font-size: 20px; font-weight: 800; color: var(--primary-dark); margin-top: 3px; }
-  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .progress-wrap {
-    height: 10px;
-    background: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
-    margin: 6px 0 12px;
-  }
-  .progress-bar {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #0ea5e9, #0284c7);
-    transition: width 0.3s ease;
-  }
-  .progress-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-  label {
-    display: block;
-    font-size: 13px;
-    font-weight: 600;
-    color: #334155;
-    margin-top: 10px;
-    margin-bottom: 4px;
-  }
-  select, input, button {
-    width: 100%;
-    padding: 11px 12px;
-    border-radius: 11px;
-    border: 1px solid #cbd5e1;
-    font-size: 14px;
-  }
-  select, input { background: #fff; color: var(--text); }
-  button {
-    border: none;
-    background: var(--primary);
-    color: #fff;
-    font-weight: 700;
-    margin-top: 10px;
-    cursor: pointer;
-    transition: background 0.15s ease;
-  }
-  button:hover { background: var(--primary-dark); }
-  button.sec {
-    background: #f1f5f9;
-    color: #1e293b;
-    border: 1px solid #cbd5e1;
-  }
-  button.sec:hover { background: #e2e8f0; }
-  .btn-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .grid3 {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  @media (max-width: 520px) {
-    .btn-row, .grid3 { grid-template-columns: 1fr; }
-  }
-  .water-input-row {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 8px;
-    align-items: end;
-    margin-top: 8px;
-  }
-  @media (max-width: 520px) {
-    .water-input-row { grid-template-columns: 1fr; }
-  }
-  .water-input-row button {
-    margin-top: 0;
-    width: auto;
-    padding: 11px 16px;
-  }
-  .chart-card {
-    margin-top: 12px;
-    padding: 12px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: #f8fafc;
-  }
-  .chart-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .legend {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    font-size: 11px;
-  }
-  .legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .dot-bar {
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-    background: #0ea5e9;
-  }
-  .dot-line {
-    width: 12px;
-    height: 3px;
-    border-radius: 999px;
-    background: #0f766e;
-  }
-  canvas#waterChart {
-    width: 100%;
-    height: 190px;
-    display: block;
-    background: #ffffff;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-  }
-  .table-wrap {
-    overflow-x: auto;
-    margin-top: 10px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-  th, td {
-    padding: 9px 10px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-  }
-  th {
-    background: #f8fafc;
-    color: var(--muted);
-    font-weight: 700;
-  }
-  tr:last-child td { border-bottom: none; }
-  .pill-ml {
-    background: var(--primary-soft);
-    color: var(--primary-dark);
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 12px;
-  }
-  .log-box {
-    background: #0f172a;
-    color: #e2e8f0;
-    border-radius: 12px;
-    padding: 12px;
-    font-family: Consolas, monospace;
-    font-size: 12px;
-    min-height: 82px;
-    max-height: 165px;
-    overflow-y: auto;
-    white-space: pre-wrap;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pillsense Cup — Smart Hydration & Pill App</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --surface: #101a2e;
+      --surface-2: #17243e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0284c7;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Noto Sans Thai", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 40%),
+        radial-gradient(circle at bottom left, rgba(2, 132, 199, 0.12), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      padding: 20px 16px 40px;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: rgba(16, 26, 46, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-spec {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
+    }
+
+    .status-row.connected .dot {
+      background: var(--success);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.65);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-connect {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #03111f;
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger-soft {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.28);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 1.9rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .kpi-sub {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent));
+      transition: width 0.35s ease;
+    }
+
+    .slot-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .slot-chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+
+    .slot-chip.taken {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .section-head p {
+      margin: 3px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .schedule-inputs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .time-box label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .time-box input[type="time"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .hourly-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+    }
+
+    .hour-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .hour-card.active-hour {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .hour-time {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .hour-pct {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-top: 4px;
+    }
+
+    .hour-ml {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toast {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: #7dd3fc;
+      min-height: 20px;
+    }
+  </style>
 </head>
 <body>
-<div class="container">
-  <div class="topbar">
-    <div class="brand">
-      <h1>Pillsense Cup</h1>
-      <p>ซิงค์เวลา BLE • ตั้งเวลามื้อยา • แทรคการดื่มน้ำทุก 1 ชั่วโมง</p>
-    </div>
-    <div id="connBadge" class="badge">BLE: ยังไม่เชื่อมต่อ</div>
-  </div>
-
-  <div class="card">
-    <div class="card-header">
-      <h2 class="card-title">การเชื่อมต่อและการซิงค์เวลา</h2>
-      <span class="sub-tag" id="boardTimeTag">เวลาบอร์ด: --:--:--</span>
-    </div>
-    <button id="btnConnect" onclick="connectBLE()">เชื่อมต่อบลูทูธ (Pillsense-Cup-BLE)</button>
-    <div class="btn-row">
-      <button class="sec" onclick="syncTimeNow()">ซิงค์เวลาจากมือถือ</button>
-      <button class="sec" onclick="requestStatus()">ดึงสถานะล่าสุดจากบอร์ด</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-header">
-      <h2 class="card-title">แทรคการดื่มน้ำทุก 1 ชั่วโมง</h2>
-      <span class="sub-tag" id="hourlyCountdown">รอบถัดไป: 60:00</span>
-    </div>
-
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-label">ดื่มสะสมวันนี้</div>
-        <div class="stat-val" id="totalWaterVal">0 ml</div>
-        <div class="stat-sub" id="goalSub">เป้า 2,000 ml</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">ระดับน้ำล่าสุด</div>
-        <div class="stat-val" id="levelPctVal">--%</div>
-        <div class="stat-sub" id="boardH2oSub">จากบอร์ด: 0 ml</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">รอบยาถัดไป</div>
-        <div class="stat-val" id="nextSlotVal" style="font-size:17px;">Morning (1)</div>
-        <div class="stat-sub">อัปเดตตามตาราง</div>
-      </div>
-    </div>
-
-    <div class="progress-meta">
-      <span>ความคืบหน้าการดื่มน้ำวันนี้</span>
-      <span id="goalPctText">0%</span>
-    </div>
-    <div class="progress-wrap">
-      <div class="progress-bar" id="goalBar"></div>
-    </div>
-
-    <div class="water-input-row">
-      <div>
-        <label for="drinkAmountInput" style="margin-top:0;">บันทึกปริมาณน้ำที่ดื่ม (ml) สำหรับรอบนี้</label>
-        <input id="drinkAmountInput" type="number" min="0" max="2000" step="10" value="150" placeholder="เช่น 150">
-      </div>
-      <button onclick="recordManualWater()">บันทึกชั่วโมงนี้</button>
-    </div>
-
-    <div class="btn-row">
-      <button class="sec" onclick="recordHourlySnapshot('AUTO')">บันทึกสแนปช็อต 1 ชม. ตอนนี้</button>
-      <button class="sec" onclick="clearTodayWater()">รีเซ็ตยอดน้ำวันนี้</button>
-    </div>
-
-    <div class="chart-card">
-      <div class="chart-head">
-        <strong>กราฟการดื่มน้ำรายรอบ (ml)</strong>
-        <div class="legend">
-          <span class="legend-item"><span class="dot-bar"></span>ดื่มเพิ่ม (ml)</span>
-          <span class="legend-item"><span class="dot-line"></span>สะสม (ml)</span>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>
+          Pillsense Cup
+          <span class="badge-spec">150×80 mm • 1H Track</span>
+        </h1>
+        <div class="status-row" id="statusRow">
+          <span class="dot"></span>
+          <span id="statusText">ยังไม่ได้เชื่อมต่อ BLE (ใช้ Chrome / Edge ผ่าน HTTPS)</span>
         </div>
       </div>
-      <canvas id="waterChart"></canvas>
-    </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>เวลาที่บันทึก</th>
-            <th>ประเภท</th>
-            <th>ระดับน้ำ</th>
-            <th>ดื่มเพิ่ม</th>
-            <th>รวมสะสม</th>
-          </tr>
-        </thead>
-        <tbody id="waterHistoryBody">
-          <tr><td colspan="5" style="text-align:center; color:#64748b;">ยังไม่มีบันทึกการดื่มน้ำวันนี้</td></tr>
-        </tbody>
-      </table>
-    </div>
+      <div class="btn-group">
+        <button class="btn-connect" id="btnConnect">เชื่อมต่ออุปกรณ์</button>
+        <button class="btn-ghost" id="btnSyncTime">ซิงก์เวลา</button>
+        <button class="btn-danger-soft" id="btnResetLog">ล้างประวัติวันนี้</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="card-title">ระดับน้ำปัจจุบันในแก้ว</div>
+        <div class="kpi-value" id="waterNow">--%</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="waterBar"></div>
+        </div>
+        <div class="kpi-sub" id="waterMlNow">ปริมาตรโดยประมาณ: -- mL</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">ดื่มน้ำในชั่วโมงปัจจุบัน</div>
+        <div class="kpi-value" id="drunkCurrentHour">0%</div>
+        <div class="kpi-sub" id="drunkCurrentMl">ดื่มไปแล้ว: 0 mL (รวมวันนี้: 0 mL)</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">สถานะตลับยา 3 มื้อ</div>
+        <div class="slot-badges">
+          <span class="slot-chip" id="chipM">เช้า</span>
+          <span class="slot-chip" id="chipN">กลางวัน</span>
+          <span class="slot-chip" id="chipE">เย็น</span>
+        </div>
+        <div class="kpi-sub" id="nextMealInfo">มื้อถัดไป: --:--</div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 18px;">
+      <div class="section-head">
+        <div>
+          <h2>ตั้งเวลาแจ้งเตือนมื้อยา</h2>
+          <p>ซิงก์เวลา 3 มื้อเข้าสู่บอร์ด ESP32-C3 ผ่าน BLE</p>
+        </div>
+        <button class="btn-connect" id="btnSaveSchedule">บันทึกตารางเวลา</button>
+      </div>
+
+      <div class="schedule-inputs">
+        <div class="time-box">
+          <label for="alarmMorning">มื้อเช้า (Slot 0)</label>
+          <input type="time" id="alarmMorning" value="08:00" />
+        </div>
+        <div class="time-box">
+          <label for="alarmNoon">มื้อกลางวัน (Slot 1)</label>
+          <input type="time" id="alarmNoon" value="12:30" />
+        </div>
+        <div class="time-box">
+          <label for="alarmEvening">มื้อเย็น (Slot 2)</label>
+          <input type="time" id="alarmEvening" value="19:00" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>ติดตามการดื่มน้ำทุก 1 ชั่วโมง</h2>
+          <p>บันทึกปริมาณน้ำที่ดื่มลดลงในแต่ละชั่วโมงตลอดวัน (00:00 – 23:00)</p>
+        </div>
+        <div class="kpi-sub" id="activeHourLabel">ชั่วโมงปัจจุบัน: --:00</div>
+      </div>
+
+      <div class="hourly-grid" id="hourlyGrid"></div>
+      <div class="toast" id="toastMsg"></div>
+    </section>
   </div>
 
-  <div class="card">
-    <h2 class="card-title">ตั้งค่ารอบการกินยา</h2>
-    <label for="slotSelect">รอบการกินยาถัดไป</label>
-    <select id="slotSelect" onchange="updateSlotDisplay()">
-      <option value="1">1 — มื้อเช้า (Morning)</option>
-      <option value="2">2 — มื้อกลางวัน (Noon)</option>
-      <option value="3">3 — มื้อเย็น (Evening)</option>
-      <option value="0">0 — ปิดรอบชั่วคราว</option>
-    </select>
+  <script>
+    const SERVICE_UUID        = "42a70001-e29f-412f-a2e6-7b5c87c0e001";
+    const TIME_SYNC_CHAR_UUID = "42a70002-e29f-412f-a2e6-7b5c87c0e001";
+    const TELEMETRY_CHAR_UUID = "42a70003-e29f-412f-a2e6-7b5c87c0e001";
+    const SCHEDULE_CHAR_UUID  = "42a70004-e29f-412f-a2e6-7b5c87c0e001";
 
-    <div class="grid3">
-      <div>
-        <label for="mTime">เช้า</label>
-        <input id="mTime" type="time" value="08:00">
-      </div>
-      <div>
-        <label for="nTime">กลางวัน</label>
-        <input id="nTime" type="time" value="12:00">
-      </div>
-      <div>
-        <label for="eTime">เย็น</label>
-        <input id="eTime" type="time" value="18:00">
-      </div>
-    </div>
+    const CUP_VOLUME_ML = 750;
+    const STORAGE_KEY   = "pillsense_hourly_hydration_v1";
 
-    <button onclick="sendSchedule()">บันทึกตารางเวลาลงบอร์ด</button>
-  </div>
+    let timeChar = null;
+    let scheduleChar = null;
 
-  <div class="card">
-    <h2 class="card-title">บันทึกการสื่อสาร BLE</h2>
-    <div id="logBox" class="log-box">พร้อมใช้งาน — เปิดผ่าน HTTPS บน Chrome (Android/PC)</div>
-  </div>
-</div>
-
-<script>
-const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-const CHAR_UUID    = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-const DAILY_GOAL_ML = 2000;
-const HOURLY_SEC = 3600;
-const STORAGE_KEY = "pillsense_water_v1";
-
-let bleDevice = null;
-let bleChar = null;
-let lastBoardH2oMl = 0;
-let hourlySecLeft = HOURLY_SEC;
-
-let waterState = {
-  dateKey: todayDateKey(),
-  totalMl: 0,
-  lastPct: null,
-  logs: []
-};
-
-function todayDateKey() {
-  const d = new Date();
-  const p = n => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
-function nowTimeStr() {
-  return new Date().toTimeString().slice(0, 8);
-}
-
-function loadWaterState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed.dateKey === todayDateKey()) {
-        waterState = parsed;
-      } else {
-        saveWaterState();
-      }
+    function getTodayKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
     }
-  } catch (e) {}
-  renderWaterUI();
-}
 
-function saveWaterState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(waterState));
-  } catch (e) {}
-}
+    function loadHourlyStore() {
+      const todayKey = getTodayKey();
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (raw && raw.date === todayKey && Array.isArray(raw.hours) && raw.hours.length === 24) {
+          return raw.hours;
+        }
+      } catch (_) {}
+      return Array(24).fill(0);
+    }
 
-function addWaterEntry(addedMl, sourceLabel, pctOverride = null) {
-  if (waterState.dateKey !== todayDateKey()) {
-    waterState = { dateKey: todayDateKey(), totalMl: 0, lastPct: null, logs: [] };
-  }
-  const cleanAdded = Math.max(0, Math.round(Number(addedMl) || 0));
-  if (pctOverride !== null && !Number.isNaN(pctOverride)) {
-    waterState.lastPct = pctOverride;
-  }
-  waterState.totalMl += cleanAdded;
-  waterState.logs.unshift({
-    time: nowTimeStr(),
-    type: sourceLabel,
-    pct: waterState.lastPct !== null ? waterState.lastPct + "%" : "--",
-    addedMl: cleanAdded,
-    totalMl: waterState.totalMl
-  });
-  if (waterState.logs.length > 30) {
-    waterState.logs.length = 30;
-  }
-  saveWaterState();
-  renderWaterUI();
-}
+    let hourlyPct = loadHourlyStore();
 
-function drawWaterChart() {
-  const canvas = document.getElementById("waterChart");
-  if (!canvas) return;
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  const width = Math.max(280, rect.width || 560);
-  const height = 190;
+    function saveHourlyStore() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        date: getTodayKey(),
+        hours: hourlyPct
+      }));
+    }
 
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
+    function setToast(msg) {
+      document.getElementById("toastMsg").textContent = msg;
+    }
 
-  const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, width, height);
+    function pctToMl(pct) {
+      return Math.round((Math.max(0, Math.min(100, pct)) * CUP_VOLUME_ML) / 100);
+    }
 
-  const items = [...(waterState.logs || [])].reverse().slice(-10);
-  if (items.length === 0) {
-    ctx.fillStyle = "#64748b";
-    ctx.font = "13px 'Segoe UI', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("ยังไม่มีข้อมูลสำหรับแสดงกราฟ — ลองกดบันทึกชั่วโมงนี้", width / 2, height / 2);
-    return;
-  }
+    function renderHourly() {
+      const grid = document.getElementById("hourlyGrid");
+      const nowHour = new Date().getHours();
+      document.getElementById("activeHourLabel").textContent =
+        `ชั่วโมงปัจจุบัน: ${String(nowHour).padStart(2, "0")}:00`;
 
-  const padLeft = 44;
-  const padRight = 14;
-  const padTop = 18;
-  const padBottom = 28;
-  const plotW = Math.max(60, width - padLeft - padRight);
-  const plotH = Math.max(60, height - padTop - padBottom);
+      grid.innerHTML = "";
+      let totalTodayPct = 0;
 
-  const maxVal = Math.max(
-    500,
-    ...items.map(it => Math.max(it.addedMl || 0, it.totalMl || 0))
-  );
-  const yMax = Math.ceil(maxVal / 250) * 250;
+      for (let h = 0; h < 24; h++) {
+        const val = hourlyPct[h] || 0;
+        totalTodayPct += val;
+        const ml = pctToMl(val);
 
-  // เส้นกริดแนวนอนและป้ายแกน Y
-  ctx.strokeStyle = "#e2e8f0";
-  ctx.fillStyle = "#64748b";
-  ctx.font = "11px 'Segoe UI', sans-serif";
-  ctx.textAlign = "right";
-  ctx.lineWidth = 1;
+        const card = document.createElement("div");
+        card.className = "hour-card" + (h === nowHour ? " active-hour" : "");
+        card.innerHTML = `
+          <div class="hour-time">${String(h).padStart(2, "0")}:00</div>
+          <div class="hour-pct">${val}%</div>
+          <div class="hour-ml">${ml} mL</div>
+        `;
+        grid.appendChild(card);
+      }
 
-  const steps = 4;
-  for (let i = 0; i <= steps; i++) {
-    const ratio = i / steps;
-    const y = padTop + plotH - ratio * plotH;
-    const val = Math.round(ratio * yMax);
+      const curVal = hourlyPct[nowHour] || 0;
+      const curMl = pctToMl(curVal);
+      const totalMl = pctToMl(Math.min(100, totalTodayPct));
 
-    ctx.beginPath();
-    ctx.moveTo(padLeft, y);
-    ctx.lineTo(padLeft + plotW, y);
-    ctx.stroke();
+      document.getElementById("drunkCurrentHour").textContent = `${curVal}%`;
+      document.getElementById("drunkCurrentMl").textContent =
+        `ชั่วโมงนี้: ${curMl} mL • รวมวันนี้: ${totalMl} mL`;
+    }
 
-    ctx.fillText(val + "", padLeft - 6, y + 4);
-  }
+    function handleTelemetryPacket(rawText) {
+      // รูปแบบจาก ESP32: H2O:80|D1h:15|Ml1h:112|M:0|N:0|E:0|Next:12:30
+      const mapObj = {};
+      rawText.split("|").forEach(pair => {
+        const idx = pair.indexOf(":");
+        if (idx > -1) {
+          mapObj[pair.slice(0, idx).trim()] = pair.slice(idx + 1).trim();
+        }
+      });
 
-  const slotW = plotW / items.length;
-  const barW = Math.min(28, Math.max(10, slotW * 0.48));
-  const linePts = [];
+      const h2o = Number(mapObj.H2O ?? 0);
+      const d1h = Number(mapObj.D1h ?? 0);
+      const nowHour = new Date().getHours();
 
-  items.forEach((it, idx) => {
-    const cx = padLeft + slotW * idx + slotW / 2;
-    const added = Math.max(0, it.addedMl || 0);
-    const total = Math.max(0, it.totalMl || 0);
+      hourlyPct[nowHour] = Math.max(0, Math.min(100, d1h));
+      saveHourlyStore();
 
-    const barH = (added / yMax) * plotH;
-    const barY = padTop + plotH - barH;
+      document.getElementById("waterNow").textContent = `${h2o}%`;
+      document.getElementById("waterBar").style.width = `${Math.max(0, Math.min(100, h2o))}%`;
+      document.getElementById("waterMlNow").textContent = `ปริมาตรโดยประมาณ: ${pctToMl(h2o)} mL`;
 
-    // แท่งปริมาณน้ำที่ดื่มเพิ่ม
-    ctx.fillStyle = "#0ea5e9";
-    ctx.beginPath();
-    ctx.roundRect(cx - barW / 2, barY, barW, barH, [5, 5, 0, 0]);
-    ctx.fill();
+      document.getElementById("chipM").classList.toggle("taken", mapObj.M === "1");
+      document.getElementById("chipN").classList.toggle("taken", mapObj.N === "1");
+      document.getElementById("chipE").classList.toggle("taken", mapObj.E === "1");
+      document.getElementById("nextMealInfo").textContent = `มื้อถัดไป: ${mapObj.Next || "--:--"}`;
 
-    // จุดสะสม
-    const lineY = padTop + plotH - (total / yMax) * plotH;
-    linePts.push({ x: cx, y: lineY });
+      renderHourly();
+      setToast(`อัปเดตข้อมูลล่าสุดเวลา ${new Date().toLocaleTimeString("th-TH")}`);
+    }
 
-    // ป้ายเวลาแกน X
-    ctx.fillStyle = "#475569";
-    ctx.textAlign = "center";
-    ctx.fillText((it.time || "").slice(0, 5), cx, height - 9);
-  });
+    async function syncDeviceTime() {
+      if (!timeChar) {
+        setToast("กรุณาเชื่อมต่ออุปกรณ์ BLE ก่อน");
+        return;
+      }
+      const epochSeconds = Math.floor(Date.now() / 1000);
+      const buffer = new ArrayBuffer(4);
+      new DataView(buffer).setUint32(0, epochSeconds, true);
+      await timeChar.writeValue(buffer);
+      setToast("ซิงก์เวลาปัจจุบันเข้า Pillsense-Cup เรียบร้อย");
+    }
 
-  // วาดเส้นสะสม
-  if (linePts.length > 0) {
-    ctx.strokeStyle = "#0f766e";
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    linePts.forEach((pt, idx) => {
-      if (idx === 0) ctx.moveTo(pt.x, pt.y);
-      else ctx.lineTo(pt.x, pt.y);
-    });
-    ctx.stroke();
+    async function saveAlarmSchedule() {
+      if (!scheduleChar) {
+        setToast("กรุณาเชื่อมต่ออุปกรณ์ BLE ก่อน");
+        return;
+      }
+      const splitHM = id => document.getElementById(id).value.split(":").map(Number);
+      const [mh, mm] = splitHM("alarmMorning");
+      const [nh, nm] = splitHM("alarmNoon");
+      const [eh, em] = splitHM("alarmEvening");
 
-    linePts.forEach(pt => {
-      ctx.fillStyle = "#0f766e";
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    });
-  }
-}
+      const payload = new Uint8Array([mh, mm, nh, nm, eh, em]);
+      await scheduleChar.writeValue(payload);
+      setToast(`บันทึกเวลาใหม่แล้ว (${String(mh).padStart(2,"0")}:${String(mm).padStart(2,"0")} / ${String(nh).padStart(2,"0")}:${String(nm).padStart(2,"0")} / ${String(eh).padStart(2,"0")}:${String(em).padStart(2,"0")})`);
+    }
 
-function renderWaterUI() {
-  document.getElementById("totalWaterVal").textContent = waterState.totalMl + " ml";
-  document.getElementById("levelPctVal").textContent =
-    waterState.lastPct !== null ? waterState.lastPct + "%" : "--%";
+    document.getElementById("btnConnect").addEventListener("click", async () => {
+      if (!navigator.bluetooth) {
+        setToast("เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth (แนะนำ Chrome หรือ Edge)");
+        return;
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: "Pillsense-Cup" }],
+          optionalServices: [SERVICE_UUID]
+        });
 
-  const pctGoal = Math.min(100, Math.round((waterState.totalMl / DAILY_GOAL_ML) * 100));
-  document.getElementById("goalPctText").textContent = pctGoal + "%";
-  document.getElementById("goalBar").style.width = pctGoal + "%";
+        device.addEventListener("gattserverdisconnected", () => {
+          document.getElementById("statusRow").classList.remove("connected");
+          document.getElementById("statusText").textContent = "การเชื่อมต่อ BLE หลุด";
+        });
 
-  drawWaterChart();
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
 
-  const tbody = document.getElementById("waterHistoryBody");
-  if (!waterState.logs || waterState.logs.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748b;">ยังไม่มีบันทึกการดื่มน้ำวันนี้</td></tr>';
-    return;
-  }
+        timeChar = await service.getCharacteristic(TIME_SYNC_CHAR_UUID);
+        scheduleChar = await service.getCharacteristic(SCHEDULE_CHAR_UUID);
+        const telemChar = await service.getCharacteristic(TELEMETRY_CHAR_UUID);
 
-  tbody.innerHTML = waterState.logs.map(row => `
-    <tr>
-      <td><strong>${row.time}</strong></td>
-      <td>${row.type === "AUTO" ? "ราย 1 ชม." : row.type}</td>
-      <td>${row.pct}</td>
-      <td><span class="pill-ml">+${row.addedMl} ml</span></td>
-      <td>${row.totalMl} ml</td>
-    </tr>
-  `).join("");
-}
+        await telemChar.startNotifications();
+        telemChar.addEventListener("characteristicvaluechanged", event => {
+          const decoded = new TextDecoder().decode(event.target.value);
+          handleTelemetryPacket(decoded);
+        });
 
-function recordManualWater() {
-  const val = parseInt(document.getElementById("drinkAmountInput").value, 10);
-  if (Number.isNaN(val) || val <= 0) {
-    appendLog("กรุณากรอกปริมาณน้ำ (ml) มากกว่า 0");
-    return;
-  }
-  addWaterEntry(val, "บันทึกเอง");
-  hourlySecLeft = HOURLY_SEC;
-  appendLog(`บันทึกการดื่มน้ำ +${val} ml (สะสม ${waterState.totalMl} ml)`);
-}
-
-function recordHourlySnapshot(label) {
-  const suggested = Math.max(0, lastBoardH2oMl - waterState.totalMl);
-  addWaterEntry(suggested, label);
-  hourlySecLeft = HOURLY_SEC;
-  appendLog(`บันทึกแทรครายชั่วโมง (${label}): +${suggested} ml`);
-}
-
-function clearTodayWater() {
-  waterState = { dateKey: todayDateKey(), totalMl: 0, lastPct: null, logs: [] };
-  lastBoardH2oMl = 0;
-  saveWaterState();
-  renderWaterUI();
-  appendLog("รีเซ็ตยอดดื่มน้ำของวันนี้แล้ว");
-}
-
-function updateSlotDisplay() {
-  const s = document.getElementById("slotSelect").value;
-  const map = { "1": "Morning (1)", "2": "Noon (2)", "3": "Evening (3)", "0": "Off (0)" };
-  document.getElementById("nextSlotVal").textContent = map[s] || "Morning (1)";
-}
-
-function appendLog(msg) {
-  const box = document.getElementById("logBox");
-  box.textContent += `\n[${nowTimeStr()}] ${msg}`;
-  box.scrollTop = box.scrollHeight;
-}
-
-function setConnectedUI(isConn, nameText = "") {
-  const badge = document.getElementById("connBadge");
-  if (isConn) {
-    badge.textContent = "BLE: เชื่อมต่อแล้ว" + (nameText ? ` (${nameText})` : "");
-    badge.classList.add("connected");
-  } else {
-    badge.textContent = "BLE: ยังไม่เชื่อมต่อ";
-    badge.classList.remove("connected");
-  }
-}
-
-function getPhoneDateTimeString() {
-  const d = new Date();
-  const p = n => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
-
-function parseBoardResponse(incoming) {
-  if (incoming.startsWith("STATUS|")) {
-    const parts = incoming.split("|");
-    let parsedPct = null;
-    parts.forEach(p => {
-      if (p.startsWith("TIME=")) {
-        document.getElementById("boardTimeTag").textContent = "เวลาบอร์ด: " + p.slice(5);
-      } else if (p.startsWith("SLOT=")) {
-        const slotVal = p.slice(5);
-        document.getElementById("slotSelect").value = slotVal;
-        updateSlotDisplay();
-      } else if (p.startsWith("H2O=")) {
-        lastBoardH2oMl = parseInt(p.slice(4), 10) || 0;
-        document.getElementById("boardH2oSub").textContent = "จากบอร์ด: " + lastBoardH2oMl + " ml";
-      } else if (p.startsWith("PCT=")) {
-        parsedPct = parseInt(p.slice(4), 10);
+        document.getElementById("statusRow").classList.add("connected");
+        document.getElementById("statusText").textContent = `เชื่อมต่อ ${device.name} สำเร็จ`;
+        await syncDeviceTime();
+      } catch (err) {
+        setToast("เชื่อมต่อไม่สำเร็จ: " + err.message);
       }
     });
-    if (parsedPct !== null && !Number.isNaN(parsedPct)) {
-      waterState.lastPct = parsedPct;
-      saveWaterState();
-      renderWaterUI();
-    }
-  } else if (incoming.startsWith("OK|TIME_SYNCED|")) {
-    document.getElementById("boardTimeTag").textContent = "เวลาบอร์ด: " + incoming.slice(15);
-  }
-}
 
-async function connectBLE() {
-  try {
-    if (!navigator.bluetooth) {
-      appendLog("เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth (แนะนำ Chrome บน Android/PC)");
-      return;
-    }
-    appendLog("กำลังค้นหา Pillsense-Cup-BLE...");
-    bleDevice = await navigator.bluetooth.requestDevice({
-      filters: [{ name: "Pillsense-Cup-BLE" }],
-      optionalServices: [SERVICE_UUID]
+    document.getElementById("btnSyncTime").addEventListener("click", syncDeviceTime);
+    document.getElementById("btnSaveSchedule").addEventListener("click", saveAlarmSchedule);
+    document.getElementById("btnResetLog").addEventListener("click", () => {
+      hourlyPct = Array(24).fill(0);
+      saveHourlyStore();
+      renderHourly();
+      setToast("ล้างประวัติการดื่มน้ำของวันนี้แล้ว");
     });
 
-    bleDevice.addEventListener("gattserverdisconnected", () => {
-      bleChar = null;
-      setConnectedUI(false);
-      appendLog("การเชื่อมต่อ BLE หลุด — กดเชื่อมต่อใหม่อีกครั้งได้");
-    });
-
-    const server = await bleDevice.gatt.connect();
-    const service = await server.getPrimaryService(SERVICE_UUID);
-    bleChar = await service.getCharacteristic(CHAR_UUID);
-
-    await bleChar.startNotifications();
-    bleChar.addEventListener("characteristicvaluechanged", event => {
-      const incoming = new TextDecoder().decode(event.target.value).trim();
-      appendLog("บอร์ดตอบกลับ: " + incoming);
-      parseBoardResponse(incoming);
-    });
-
-    setConnectedUI(true, bleDevice.name || "ESP32-C3");
-    appendLog("เชื่อมต่อสำเร็จ");
-    await sendRawCommand("TIME|" + getPhoneDateTimeString());
-  } catch (err) {
-    setConnectedUI(false);
-    appendLog("เชื่อมต่อไม่สำเร็จ: " + err.message);
-  }
-}
-
-async function sendRawCommand(cmd) {
-  if (!bleChar) {
-    appendLog("กรุณากดเชื่อมต่อบลูทูธก่อน");
-    return false;
-  }
-  const encoded = new TextEncoder().encode(cmd);
-  await bleChar.writeValue(encoded);
-  appendLog("ส่งคำสั่ง: " + cmd);
-  return true;
-}
-
-async function syncTimeNow() {
-  await sendRawCommand("TIME|" + getPhoneDateTimeString());
-}
-
-async function requestStatus() {
-  await sendRawCommand("GET_STATUS");
-}
-
-async function sendSchedule() {
-  const slot = document.getElementById("slotSelect").value;
-  const m = document.getElementById("mTime").value || "08:00";
-  const n = document.getElementById("nTime").value || "12:00";
-  const e = document.getElementById("eTime").value || "18:00";
-  await sendRawCommand(`SCHED|${slot}|${m}|${n}|${e}`);
-}
-
-setInterval(() => {
-  hourlySecLeft--;
-  if (hourlySecLeft <= 0) {
-    recordHourlySnapshot("AUTO");
-    hourlySecLeft = HOURLY_SEC;
-    if (bleChar) {
-      requestStatus();
-    }
-  }
-  const mins = String(Math.floor(hourlySecLeft / 60)).padStart(2, "0");
-  const secs = String(hourlySecLeft % 60).padStart(2, "0");
-  document.getElementById("hourlyCountdown").textContent = `รอบถัดไป: ${mins}:${secs}`;
-}, 1000);
-
-window.addEventListener("resize", drawWaterChart);
-loadWaterState();
-updateSlotDisplay();
-</script>
+    renderHourly();
+  </script>
 </body>
 </html>
