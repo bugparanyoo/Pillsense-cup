@@ -18,8 +18,6 @@
     --ok-fg: #15803d;
     --err-bg: #fee2e2;
     --err-fg: #b91c1c;
-    --warn-bg: #fef3c7;
-    --warn-fg: #b45309;
   }
   * { box-sizing: border-box; }
   body {
@@ -195,6 +193,54 @@
     width: auto;
     padding: 11px 16px;
   }
+  .chart-card {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #f8fafc;
+  }
+  .chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 11px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot-bar {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: #0ea5e9;
+  }
+  .dot-line {
+    width: 12px;
+    height: 3px;
+    border-radius: 999px;
+    background: #0f766e;
+  }
+  canvas#waterChart {
+    width: 100%;
+    height: 190px;
+    display: block;
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
   .table-wrap {
     overflow-x: auto;
     margin-top: 10px;
@@ -304,6 +350,17 @@
     <div class="btn-row">
       <button class="sec" onclick="recordHourlySnapshot('AUTO')">บันทึกสแนปช็อต 1 ชม. ตอนนี้</button>
       <button class="sec" onclick="clearTodayWater()">รีเซ็ตยอดน้ำวันนี้</button>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head">
+        <strong>กราฟการดื่มน้ำรายรอบ (ml)</strong>
+        <div class="legend">
+          <span class="legend-item"><span class="dot-bar"></span>ดื่มเพิ่ม (ml)</span>
+          <span class="legend-item"><span class="dot-line"></span>สะสม (ml)</span>
+        </div>
+      </div>
+      <canvas id="waterChart"></canvas>
     </div>
 
     <div class="table-wrap">
@@ -431,6 +488,112 @@ function addWaterEntry(addedMl, sourceLabel, pctOverride = null) {
   renderWaterUI();
 }
 
+function drawWaterChart() {
+  const canvas = document.getElementById("waterChart");
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const width = Math.max(280, rect.width || 560);
+  const height = 190;
+
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, width, height);
+
+  const items = [...(waterState.logs || [])].reverse().slice(-10);
+  if (items.length === 0) {
+    ctx.fillStyle = "#64748b";
+    ctx.font = "13px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("ยังไม่มีข้อมูลสำหรับแสดงกราฟ — ลองกดบันทึกชั่วโมงนี้", width / 2, height / 2);
+    return;
+  }
+
+  const padLeft = 44;
+  const padRight = 14;
+  const padTop = 18;
+  const padBottom = 28;
+  const plotW = Math.max(60, width - padLeft - padRight);
+  const plotH = Math.max(60, height - padTop - padBottom);
+
+  const maxVal = Math.max(
+    500,
+    ...items.map(it => Math.max(it.addedMl || 0, it.totalMl || 0))
+  );
+  const yMax = Math.ceil(maxVal / 250) * 250;
+
+  // เส้นกริดแนวนอนและป้ายแกน Y
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.fillStyle = "#64748b";
+  ctx.font = "11px 'Segoe UI', sans-serif";
+  ctx.textAlign = "right";
+  ctx.lineWidth = 1;
+
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const ratio = i / steps;
+    const y = padTop + plotH - ratio * plotH;
+    const val = Math.round(ratio * yMax);
+
+    ctx.beginPath();
+    ctx.moveTo(padLeft, y);
+    ctx.lineTo(padLeft + plotW, y);
+    ctx.stroke();
+
+    ctx.fillText(val + "", padLeft - 6, y + 4);
+  }
+
+  const slotW = plotW / items.length;
+  const barW = Math.min(28, Math.max(10, slotW * 0.48));
+  const linePts = [];
+
+  items.forEach((it, idx) => {
+    const cx = padLeft + slotW * idx + slotW / 2;
+    const added = Math.max(0, it.addedMl || 0);
+    const total = Math.max(0, it.totalMl || 0);
+
+    const barH = (added / yMax) * plotH;
+    const barY = padTop + plotH - barH;
+
+    // แท่งปริมาณน้ำที่ดื่มเพิ่ม
+    ctx.fillStyle = "#0ea5e9";
+    ctx.beginPath();
+    ctx.roundRect(cx - barW / 2, barY, barW, barH, [5, 5, 0, 0]);
+    ctx.fill();
+
+    // จุดสะสม
+    const lineY = padTop + plotH - (total / yMax) * plotH;
+    linePts.push({ x: cx, y: lineY });
+
+    // ป้ายเวลาแกน X
+    ctx.fillStyle = "#475569";
+    ctx.textAlign = "center";
+    ctx.fillText((it.time || "").slice(0, 5), cx, height - 9);
+  });
+
+  // วาดเส้นสะสม
+  if (linePts.length > 0) {
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    linePts.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.stroke();
+
+    linePts.forEach(pt => {
+      ctx.fillStyle = "#0f766e";
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+}
+
 function renderWaterUI() {
   document.getElementById("totalWaterVal").textContent = waterState.totalMl + " ml";
   document.getElementById("levelPctVal").textContent =
@@ -439,6 +602,8 @@ function renderWaterUI() {
   const pctGoal = Math.min(100, Math.round((waterState.totalMl / DAILY_GOAL_ML) * 100));
   document.getElementById("goalPctText").textContent = pctGoal + "%";
   document.getElementById("goalBar").style.width = pctGoal + "%";
+
+  drawWaterChart();
 
   const tbody = document.getElementById("waterHistoryBody");
   if (!waterState.logs || waterState.logs.length === 0) {
@@ -513,7 +678,6 @@ function getPhoneDateTimeString() {
 }
 
 function parseBoardResponse(incoming) {
-  // รูปแบบ STATUS|TIME=13:09:31|SLOT=1|H2O=200|PCT=50
   if (incoming.startsWith("STATUS|")) {
     const parts = incoming.split("|");
     let parsedPct = null;
@@ -606,7 +770,6 @@ async function sendSchedule() {
   await sendRawCommand(`SCHED|${slot}|${m}|${n}|${e}`);
 }
 
-// ตัวนับถอยหลังแทรคการดื่มน้ำทุก 1 ชั่วโมง (3600 วินาที)
 setInterval(() => {
   hourlySecLeft--;
   if (hourlySecLeft <= 0) {
@@ -621,6 +784,7 @@ setInterval(() => {
   document.getElementById("hourlyCountdown").textContent = `รอบถัดไป: ${mins}:${secs}`;
 }, 1000);
 
+window.addEventListener("resize", drawWaterChart);
 loadWaterState();
 updateSlotDisplay();
 </script>
